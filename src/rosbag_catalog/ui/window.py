@@ -892,7 +892,8 @@ class CatalogWindow(QMainWindow):
         elif not track.get("source"):
             self.map.show_track(None, message="No GNSS or odometry data in this recording")
         else:
-            window = None if whole or not bags else (min(b.start_ns for b in bags), max(b.end_ns for b in bags))
+            timed = [b for b in bags if b.start_ns] or bags  # a bag without messages has no start time
+            window = None if whole or not bags else (min(b.start_ns for b in timed), max(b.end_ns for b in timed))
             self.map.show_track(track, window)
         # thumbnail: the recording's preferred camera, or the selected bag's own camera
         cams, image_types = self.cfg["thumbnails"]["cameras"], self.cfg["thumbnails"]["image_types"]

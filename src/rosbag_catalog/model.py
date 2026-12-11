@@ -169,6 +169,7 @@ def merged_bags(bags, tolerance_ns=1_000_000):
 
 
 BAG_EXTS = (".mcap", ".db3")
+NO_START_NS = 2**63 - 1  # the starting time rosbag2 writes for a bag without messages
 SKIP_EXTS = BAG_EXTS + (".yaml",)
 
 
@@ -193,6 +194,8 @@ def load_bag(path, rules=SENSOR_RULES):
             with open(meta) as fh:
                 info = yaml.load(fh, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))["rosbag2_bagfile_information"]
             bag.start_ns = int(info["starting_time"]["nanoseconds_since_epoch"])
+            if bag.start_ns == NO_START_NS:
+                bag.start_ns = 0
             bag.duration_ns = int(info["duration"]["nanoseconds"])
             bag.message_count = int(info.get("message_count", 0))
             bag.storage = info.get("storage_identifier", "")

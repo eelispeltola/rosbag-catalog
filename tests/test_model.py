@@ -170,3 +170,22 @@ def test_bag_size_counts_only_its_data_files(tmp_path):
     assert load_bag(str(d)).size == 140
     (d / "metadata.yaml").unlink()  # without the list: the .mcap / .db3 files
     assert load_bag(str(d)).size == 1100
+
+
+def test_an_empty_bag_does_not_stretch_its_recording(tmp_path):
+    # rosbag2 gives a bag without messages the largest possible starting time (the year 2262)
+    for name, start, dur, n in (("a", 1_000_000_000, 4_500_000_000, 5), ("empty", 2**63 - 1, 0, 0)):
+        d = tmp_path / "run" / name
+        d.mkdir(parents=True)
+        (d / "metadata.yaml").write_text(textwrap.dedent(f"""\
+            rosbag2_bagfile_information:
+              storage_identifier: mcap
+              duration: {{nanoseconds: {dur}}}
+              starting_time: {{nanoseconds_since_epoch: {start}}}
+              message_count: {n}
+            """))
+    rec, = scan(str(tmp_path))
+    assert (rec.start_ns, rec.end_ns) == (1_000_000_000, 5_500_000_000)
+    assert rec.coverage() == [(0.0, 1.0)]
+    empty = load_bag(str(tmp_path / "run" / "empty"))
+    assert empty.start_ns == empty.end_ns == 0 and not empty.error
