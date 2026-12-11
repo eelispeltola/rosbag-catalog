@@ -66,3 +66,26 @@ def test_number_limits_are_checked(dialog):
     errors = []
     assert profile.parse({"gaps": {"factor": 51}}, "f", errors) == {} and errors == ["f: gaps.factor should be at most 50"]
     assert dialog.fields["gaps", "factor"][0].widget.maximum() == 50  # the same limit as the Gaps menu
+
+
+def test_video_previews_are_off_until_switched_on(dialog):
+    switch, width, fps = (dialog.fields["thumbnails", k][0] for k in ("video_preview", "preview_width", "preview_fps"))
+    assert switch.value() is False and not width.widget.isEnabled() and not fps.widget.isEnabled()
+    switch.widget.click()
+    width.set(320)
+    fps.set(2.0)
+    assert width.widget.isEnabled() and fps.widget.isEnabled()
+    values = dialog.collect()
+    assert [values["thumbnails", k] for k in ("video_preview", "preview_width", "preview_fps")] == [True, 320, 2.0]
+
+
+def test_video_previews_come_with_a_warning_about_their_size(dialog):
+    warning = dialog.preview_warning
+    assert warning.isHidden()  # nothing is built
+    dialog.fields["thumbnails", "video_preview"][0].set(True)
+    assert not warning.isHidden() and "lot of disk space" in warning.text()
+    assert "43.7 MB for each hour of recording" in warning.text()  # no bags open
+    dialog.preview_ns = 10 * 3600 * 10**9
+    dialog.fields["thumbnails", "preview_width"][0].set(960)
+    dialog.fields["thumbnails", "preview_fps"][0].set(1.0)
+    assert "3.5 GB for the bags in the open folders" in warning.text()

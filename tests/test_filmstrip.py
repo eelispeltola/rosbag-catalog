@@ -1,4 +1,5 @@
 import os
+from concurrent.futures import Future
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no display needed
 
@@ -125,3 +126,37 @@ def test_refreshing_keeps_the_place_and_another_bag_resets_it(view, tmp_path):
     view.show_image(str(tmp_path / "b.jpg"), "", "cam", strip="")
     wheel(view, -120)
     assert view.pos == -1 and view._caption() == "cam"
+
+
+def test_strips_are_built_only_when_video_previews_are_on(tmp_path, monkeypatch):
+    from rosbag_catalog import profile
+    from rosbag_catalog.model import Bag, Recording, Topic
+    from rosbag_catalog.ui import jobs
+    submitted = []
+
+    class Executor:
+        def __init__(self, **_):
+            pass
+
+        def submit(self, fn, *args):
+            submitted.append((fn, args))
+            return Future()
+
+        def shutdown(self, **_):
+            pass
+
+    monkeypatch.setattr(jobs, "ProcessPoolExecutor", Executor)
+    monkeypatch.setattr(jobs, "CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(jobs, "HAVE_ROS", True)
+    topic = Topic("/front_camera", "sensor_msgs/msg/CompressedImage", 5, ("camera", "front_camera"))
+    rec = Recording("/r", "r", [Bag(path="/r/a", name="a", start_ns=1, duration_ns=S, topics=[topic])])
+
+    def strips(**settings):
+        submitted.clear()
+        jobs.JobRunner().start([rec], profile.overlay(profile.DEFAULTS, {"thumbnails": settings}))
+        return [args for fn, args in submitted if fn is jobs.job_strip]
+
+    assert strips() == []  # off by default
+    (a,), (b,) = strips(video_preview=True), strips(video_preview=True, preview_width=320, preview_fps=2.0)
+    assert a[6:8] == (480, 2.0) and b[6:8] == (320, 0.5)  # width, seconds between frames
+    assert a[8] != b[8]  # cached separately

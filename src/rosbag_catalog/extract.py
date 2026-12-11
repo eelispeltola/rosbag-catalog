@@ -8,7 +8,7 @@ import hashlib
 import math
 import os
 
-from .config import GAP_FACTOR_FLOOR, GAP_MIN_S_FLOOR, GNSS_TYPES, STRIP_QUALITY, STRIP_WIDTH
+from .config import GAP_FACTOR_FLOOR, GAP_MIN_S_FLOOR, GNSS_TYPES, STRIP_QUALITY
 
 STATS_VERSION = 1
 MAX_GAP_CANDIDATES = 5000
@@ -123,8 +123,8 @@ def job_thumb(path, storage, topic, typ, start_ns, offset_s):
         return {"error": f"{type(e).__name__}: {e}"}
 
 
-def job_strip(path, storage, topic, typ, start_ns, end_ns, period_s, out_file):
-    """Write the bag's film strip, a small frame every period_s, to out_file. Seeks from frame to frame,
+def job_strip(path, storage, topic, typ, start_ns, end_ns, width, period_s, out_file):
+    """Write the bag's film strip, a frame `width` px wide every period_s, to out_file. Seeks from frame to frame,
     which reads only a few percent of the bag."""
     from rclpy.serialization import deserialize_message
     from rosidl_runtime_py.utilities import get_message
@@ -141,7 +141,7 @@ def job_strip(path, storage, topic, typ, start_ns, end_ns, period_s, out_file):
 
         strip, failed = Strip(end_ns - start_ns, [], []), 0
         for t, data in sample_times(start_ns, end_ns, int(period_s * 1e9), read_at):
-            img = decode(image_fields(deserialize_message(data, cls), typ), STRIP_WIDTH)
+            img = decode(image_fields(deserialize_message(data, cls), typ), width)
             if img.isNull():
                 failed += 1
                 if failed == 10 and not strip.images:  # an encoding we can't show, not just a bad first image

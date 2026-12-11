@@ -20,7 +20,7 @@ import yaml
 
 from .config import (
     GAP_FACTOR, GAP_FACTOR_FLOOR, GAP_MIN_S, GAP_MIN_S_FLOOR, GNSS_TYPES, IMAGE_TYPES, ODOM_TYPES, SENSOR_RULES,
-    THUMB_OFFSET_S, THUMB_SENSORS, TILE_ATTRIBUTION, TILE_URL,
+    PREVIEW_FPS, PREVIEW_WIDTH, THUMB_OFFSET_S, THUMB_SENSORS, TILE_ATTRIBUTION, TILE_URL, VIDEO_PREVIEW,
 )
 from .files import atomic_write
 from .fmt import home_short
@@ -35,7 +35,8 @@ def _plain(v):
 
 DEFAULTS = {
     "sensors": {k: _plain(v) for k, v in SENSOR_RULES.items()},
-    "thumbnails": {"cameras": list(THUMB_SENSORS), "image_types": _plain(IMAGE_TYPES), "offset_s": THUMB_OFFSET_S},
+    "thumbnails": {"cameras": list(THUMB_SENSORS), "image_types": _plain(IMAGE_TYPES), "offset_s": THUMB_OFFSET_S,
+                   "video_preview": VIDEO_PREVIEW, "preview_width": PREVIEW_WIDTH, "preview_fps": PREVIEW_FPS},
     "routes": {"gnss_types": _plain(GNSS_TYPES), "odom_types": _plain(ODOM_TYPES)},
     "gaps": {"factor": GAP_FACTOR, "min_s": GAP_MIN_S},
     "map": {"tile_url": TILE_URL, "attribution": TILE_ATTRIBUTION},
@@ -57,6 +58,11 @@ HELP = {
     "thumbnails.image_types": "Message types decoded as images. Types ending in CompressedImage need a\n"
                               "'data' field; others need the fields of sensor_msgs/msg/Image.",
     "thumbnails.offset_s": "Take the first frame this many seconds in, to skip auto-exposure warm-up.",
+    "thumbnails.video_preview": "Build a small video preview of each bag, to scroll through on the Camera card. Takes\n"
+                                "disk space in ~/.cache/rosbag-catalog: at 480 px and 0.5 fps, about 0.7 MB per\n"
+                                "minute of recording.",
+    "thumbnails.preview_width": "Width of the video preview in pixels (160 to 1280).",
+    "thumbnails.preview_fps": "Frames per second of recording in the video preview (0.1 to 5).",
     "routes": "Where the route and distance come from: GNSS if a recording has it, else odometry.",
     "routes.gnss_types": "Message types with latitude, longitude and status.status, like sensor_msgs/msg/NavSatFix.",
     "routes.odom_types": "Message types with a twist (or twist.twist), dead-reckoned into a path.",
@@ -68,21 +74,28 @@ HELP = {
     "map.attribution": "Credit shown on the map; most tile providers require one.",
 }
 
-MINIMUM = {("gaps", "factor"): GAP_FACTOR_FLOOR, ("gaps", "min_s"): GAP_MIN_S_FLOOR, ("thumbnails", "offset_s"): 0.0}
-MAXIMUM = {("gaps", "factor"): 50.0, ("gaps", "min_s"): 60.0, ("thumbnails", "offset_s"): 3600.0}
+MINIMUM = {("gaps", "factor"): GAP_FACTOR_FLOOR, ("gaps", "min_s"): GAP_MIN_S_FLOOR, ("thumbnails", "offset_s"): 0.0,
+           ("thumbnails", "preview_width"): 160, ("thumbnails", "preview_fps"): 0.1}
+MAXIMUM = {("gaps", "factor"): 50.0, ("gaps", "min_s"): 60.0, ("thumbnails", "offset_s"): 3600.0,
+           ("thumbnails", "preview_width"): 1280, ("thumbnails", "preview_fps"): 5.0}
 
 
 def check(section, key, value):
     """`value` in the type of the default, or ValueError saying what's wrong."""
     default = DEFAULTS[section][key]
-    if isinstance(default, float):
-        if not isinstance(value, (int, float)) or isinstance(value, bool):
-            raise ValueError("should be a number")
+    if isinstance(default, bool):  # before numbers: bool is an int too
+        if not isinstance(value, bool):
+            raise ValueError("should be true or false")
+        return value
+    if isinstance(default, (int, float)):
+        whole = isinstance(default, int)
+        if not isinstance(value, int if whole else (int, float)) or isinstance(value, bool):
+            raise ValueError("should be a whole number" if whole else "should be a number")
         if value < MINIMUM.get((section, key), value):
             raise ValueError(f"should be at least {MINIMUM[section, key]:g}")
         if value > MAXIMUM.get((section, key), value):
             raise ValueError(f"should be at most {MAXIMUM[section, key]:g}")
-        return float(value)
+        return value if whole else float(value)
     if isinstance(default, str):
         if not isinstance(value, str):
             raise ValueError("should be text")

@@ -127,11 +127,12 @@ QToolButton#filterToggle:checked {{
     background: {t.soft("partial", 0.26 if t.dark else 0.16).name()}; border-color: {t.soft("partial", 0.55).name()};
     color: {t.text};
 }}
-QDoubleSpinBox {{
+QDoubleSpinBox, QSpinBox {{
     background: {t.surface}; color: {t.text}; border: 1px solid {t.border}; border-radius: 6px; padding: 3px 6px;
     selection-background-color: {sel}; selection-color: {t.text};
 }}
-QDoubleSpinBox:focus {{ border-color: {t.accent}; }}
+QDoubleSpinBox:focus, QSpinBox:focus {{ border-color: {t.accent}; }}
+QDoubleSpinBox:disabled, QSpinBox:disabled {{ background: {t.surface_alt}; color: {t.faint}; }}
 QPlainTextEdit {{
     background: {t.surface}; color: {t.text}; border: 1px solid {t.border}; border-radius: 8px; padding: 4px;
     selection-background-color: {sel}; selection-color: {t.text};
@@ -189,6 +190,7 @@ QListWidget#settingsNav {{ background: transparent; border: none; padding: 0; }}
 QListWidget#settingsNav::item {{ padding: 0 10px; margin: 1px 0; }}
 QListWidget#settingsNav::item:hover:!selected {{ background: {t.surface_alt}; }}
 QLabel#error {{ color: {t.empty}; }}
+QLabel#warning {{ color: {(t.c("partial") if t.dark else t.c("partial").darker(135)).name()}; }}
 QToolButton#primary {{ background: {t.accent}; color: #FFFFFF; border-color: {t.accent}; font-weight: 600; }}
 QToolButton#primary:hover {{ background: {t.accent}; border-color: {t.text}; }}
 QMenu {{ background: {t.surface}; color: {t.text}; border: 1px solid {t.border}; padding: 4px; }}

@@ -41,11 +41,12 @@ THUMB_SENSORS = ["front_camera", "camera"]
 THUMB_OFFSET_S = 1.0  # take the first frame this far in, to skip auto-exposure warm-up
 THUMB_WIDTH = 640
 
-# Film strips: the small frames to scroll through, one strip per bag. With these values a strip takes
-# about 0.7 MB per minute of recording.
-STRIP_PERIOD_S = 2.0
-STRIP_WIDTH = 480
-STRIP_QUALITY = 75
+# Video previews: the small frames to scroll through, one film strip file per bag. With these values
+# a strip takes about 0.7 MB per minute of recording.
+VIDEO_PREVIEW = False
+PREVIEW_WIDTH = 480  # px
+PREVIEW_FPS = 0.5
+STRIP_QUALITY = 75  # JPEG; not in the profile
 
 # Gaps: a pause between two messages of a topic longer than both GAP_FACTOR x its usual (median)
 # interval and GAP_MIN_S. Both are adjustable in the app, down to the floors below.

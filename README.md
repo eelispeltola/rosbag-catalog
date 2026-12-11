@@ -125,10 +125,10 @@ instead of saving. Changes made to the files elsewhere show up after a rescan (F
 - **Camera frame:** taken about a second into the recording, from the first camera that has images
   in the list under **Cameras** (on the Camera card). Check, uncheck and reorder cameras there.
   Frames already extracted for a camera are cached, so switching back is instant.
-- **Scroll over the camera frame**, or drag across it, to look through the bag at one small frame
-  every 2 seconds. Scroll back past the start to return to the first picture. The frames are
-  extracted in the background and take about 0.7 MB per minute of recording (period, width and
-  quality are in `config.py`).
+- **Video preview** (off by default; turn it on under Settings › Camera frame): scroll over the camera
+  frame, or drag across it, to look through the bag. Scroll back past the start to return to the first
+  picture. The frames are extracted in the background. Their width and frame rate are set on the same
+  page; at the default 480 px and 0.5 fps they take about 0.7 MB of cache per minute of recording.
 - **Columns** (in the filter bar, or right-click any column header) shows or hides columns,
   including individual sensor columns. The choice is remembered.
 - **Panel sizes:** drag the borders between the table and the cards below it, or between the cards.
@@ -144,7 +144,8 @@ instead of saving. Changes made to the files elsewhere show up after a rescan (F
 - **Sensor columns:** how topics become sensor columns. Which message types count as cameras and
   lidars, which trailing topic name parts are dropped (`/camera/image_raw/compressed` →
   `camera`), name parts ignored everywhere (`driver`), and renames (`stereo/left: left_camera`).
-- **Camera frame:** the camera order, the image message types, and how far in the frame is taken.
+- **Camera frame:** the camera order, the image message types, how far in the frame is taken,
+  and the video preview: whether to build it, its width and its frame rate.
 - **Routes:** the GNSS and odometry message types the route and distance come from. Custom types
   work if they have the same fields (`latitude`, `longitude`, `status.status`; or a `twist`).
 - **Gaps** and **Map** (tile URL and attribution, for another tile server).

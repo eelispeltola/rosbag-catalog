@@ -10,7 +10,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from PySide6.QtCore import QObject, Signal
 
-from ..config import CACHE_DIR, HAVE_ROS, STRIP_PERIOD_S, STRIP_QUALITY, STRIP_WIDTH, THUMB_WIDTH
+from ..config import CACHE_DIR, HAVE_ROS, STRIP_QUALITY, THUMB_WIDTH
 from ..extract import STATS_VERSION, cache_key, cacheable, job_stats, job_strip, job_thumb, job_track, worker_init
 from ..files import read_cache, write_cache
 from ..images import decode
@@ -28,7 +28,7 @@ class JobRunner(QObject):
         self.topic_stats = {}  # bag path -> job_stats result (absent = pending)
         self.tracks = {}  # recording path -> track dict (absent = pending)
         self.thumbs = {}  # bag path -> thumbnail file path, or "" if failed (absent = pending)
-        self.strips = {}  # the same for film strips
+        self.strips = {}  # the same for film strips; stays empty while video previews are off
         self.generation = 0
         self.executor = None
         self._finished.connect(self._done)
@@ -72,6 +72,7 @@ class JobRunner(QObject):
             else:
                 jobs.append((0, ("track", rec.path, f), job_track, (cands, cfg["routes"]["gnss_types"])))
         cams, image_types, offset = (cfg["thumbnails"][k] for k in ("cameras", "image_types", "offset_s"))
+        video, width, fps = (cfg["thumbnails"][k] for k in ("video_preview", "preview_width", "preview_fps"))
         for rec in recordings if HAVE_ROS else []:
             first = rec.thumb_bag(cams, image_types)
             for b in rec.bags:
@@ -84,13 +85,15 @@ class JobRunner(QObject):
                 else:  # recording-level thumbnails before the rest
                     jobs.append((1 if b is first else 2, ("thumb", b.path, f), job_thumb,
                                  (b.path, b.storage, t.name, t.type, b.start_ns, offset)))
+                if not video:
+                    continue
                 f = os.path.join(CACHE_DIR, "strips", cache_key(
-                    b.path, t.name, b.mtime, STRIP_PERIOD_S, STRIP_WIDTH, STRIP_QUALITY) + ".strip")
+                    b.path, t.name, b.mtime, 1 / fps, width, STRIP_QUALITY) + ".strip")
                 if os.path.exists(f):
                     self.strips[b.path] = f
                 else:  # after everything that shows without scrolling
                     jobs.append((3 if b is first else 4, ("strip", b.path, f), job_strip,
-                                 (b.path, b.storage, t.name, t.type, b.start_ns, b.end_ns, STRIP_PERIOD_S, f)))
+                                 (b.path, b.storage, t.name, t.type, b.start_ns, b.end_ns, width, 1 / fps, f)))
         if not jobs:
             return
         self.executor = ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1),

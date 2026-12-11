@@ -88,3 +88,15 @@ def test_example_profile_is_valid():
     settings = profile.read(str(example), errors)
     assert errors == []
     assert set(settings) == set(yaml.safe_load(example.read_text()))  # every section in the file was accepted
+
+
+def test_switches_and_whole_numbers_are_checked():
+    errors = []
+    data = {"thumbnails": {"video_preview": True, "preview_width": 320, "preview_fps": 1}}
+    out = profile.parse(data, "f", errors)
+    assert out == data and errors == [] and isinstance(out["thumbnails"]["preview_fps"], float)
+    for value in (320.5, True, "320"):
+        assert profile.parse({"thumbnails": {"preview_width": value}}, "f", errors) == {}
+    assert profile.parse({"thumbnails": {"video_preview": 1, "preview_fps": 0}}, "f", errors) == {}
+    assert errors == ["f: thumbnails.preview_width should be a whole number"] * 3 + [
+        "f: thumbnails.video_preview should be true or false", "f: thumbnails.preview_fps should be at least 0.1"]

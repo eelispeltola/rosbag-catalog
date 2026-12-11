@@ -35,6 +35,11 @@ thumbnails:
     - bottom_camera
   # Take the first frame this many seconds in, to skip auto-exposure warm-up.
   offset_s: 2.0
+  # Build small video previews to scroll through on the Camera card (off by default), this many pixels
+  # wide and with this many frames per second of recording. They take disk space in everyone's cache.
+  # video_preview: true
+  # preview_width: 480
+  # preview_fps: 0.5
 
 # Where the route and distance come from: GNSS if a recording has it, else odometry.
 routes:

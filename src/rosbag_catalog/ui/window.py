@@ -390,8 +390,11 @@ class CatalogWindow(QMainWindow):
 
     def open_settings(self):
         self.save_profile()
+        th = self.cfg["thumbnails"]
+        preview_ns = sum(b.duration_ns for r in self.recordings for b in r.bags
+                         if b.thumb_topic(th["cameras"], th["image_types"]))
         dlg = SettingsDialog(self.layers, self.image_cameras(), self.roots, saved_theme(),
-                             self.theme_override, self)
+                             self.theme_override, self, preview_ns)
         accepted = dlg.exec()
         dlg.deleteLater()
         if not accepted:
@@ -915,9 +918,10 @@ class CatalogWindow(QMainWindow):
             self.thumb.show_image(None, "Extracting frame…")
         else:
             tt = tb.thumb_topic(cams, image_types)
+            video = self.cfg["thumbnails"]["video_preview"]
             self.thumb.show_image(self.jobs.thumbs[tb.path], "Could not decode the image", tt.sensor[1],
-                                  f"{tt.name}\n{tb.name}\nScroll or drag to look through the bag",
-                                  self.jobs.strips.get(tb.path))
+                                  f"{tt.name}\n{tb.name}" + ("\nScroll or drag to look through the bag" if video else ""),
+                                  self.jobs.strips.get(tb.path) if video else "")
 
     # -- actions
     def context_menu(self, pos):

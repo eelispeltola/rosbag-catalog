@@ -4,12 +4,13 @@ import os
 from PySide6.QtCore import QSize, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import (
-    QButtonGroup, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QPlainTextEdit, QScrollArea, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
+    QButtonGroup, QCheckBox, QDialog, QDoubleSpinBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+    QPlainTextEdit, QScrollArea, QSpinBox, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
 from .. import profile, theme
-from ..fmt import home_short, plural
+from ..filmstrip import estimated_size
+from ..fmt import fmt_size, home_short, plural
 from .common import scaled_font
 
 PAGES = [("Sensor columns", "sensors"), ("Camera frame", "thumbnails"), ("Routes", "routes"), ("Gaps", "gaps"),
@@ -19,11 +20,14 @@ LABELS = {
     "camera_suffixes": "Camera topic suffixes", "pointcloud_suffixes": "Lidar / point cloud topic suffixes",
     "ignored_segments": "Ignored topic name parts", "aliases": "Sensor renames",
     "cameras": "Cameras", "image_types": "Image message types", "offset_s": "Frame offset",
+    "video_preview": "Video preview", "preview_width": "Preview width", "preview_fps": "Preview frame rate",
     "gnss_types": "GNSS message types", "odom_types": "Odometry message types",
     "factor": "Multiple of the usual interval", "min_s": "Minimum pause",
     "tile_url": "Tile URL", "attribution": "Attribution",
 }
-UNITS = {("thumbnails", "offset_s"): " s", ("gaps", "factor"): "×", ("gaps", "min_s"): " s"}
+UNITS = {("thumbnails", "offset_s"): " s", ("thumbnails", "preview_width"): " px",
+         ("thumbnails", "preview_fps"): " fps", ("gaps", "factor"): "×", ("gaps", "min_s"): " s"}
+CHECKBOXES = {"video_preview": "Build video previews"}
 DECIMALS = {("gaps", "factor"): 1}  # as in the Gaps menu; others 2
 EXPORT_NAME = "rosbag-catalog-settings.yaml"  # not rosbag_catalog.yaml: that would apply to every folder below it
 
@@ -90,9 +94,17 @@ class Field:
             self.widget.changed.connect(self._changed)
             self._set = lambda v: self.widget.set_cameras(v, cameras_found)
             self._get = self.widget.cameras
-        elif isinstance(default, float):
-            self.widget = QDoubleSpinBox(decimals=DECIMALS.get((section, key), 2), singleStep=0.1,
-                                         buttonSymbols=QDoubleSpinBox.NoButtons, suffix=UNITS.get((section, key), ""))
+        elif isinstance(default, bool):  # before numbers: bool is an int too
+            self.widget = QCheckBox(CHECKBOXES[key])
+            self.widget.toggled.connect(self._changed)
+            self._set, self._get = self.widget.setChecked, self.widget.isChecked
+        elif isinstance(default, (int, float)):
+            if isinstance(default, int):
+                self.widget = QSpinBox(singleStep=10)
+            else:
+                self.widget = QDoubleSpinBox(decimals=DECIMALS.get((section, key), 2), singleStep=0.1)
+            self.widget.setButtonSymbols(QDoubleSpinBox.NoButtons)
+            self.widget.setSuffix(UNITS.get((section, key), ""))
             self.widget.setRange(profile.MINIMUM.get((section, key), 0.0), profile.MAXIMUM.get((section, key), 3600))
             self.widget.setFixedWidth(120)
             self.widget.valueChanged.connect(self._changed)
@@ -139,13 +151,16 @@ class Field:
 
 class SettingsDialog(QDialog):
     """Once accepted, `values` holds {(section, key): value} for every profile setting, and
-    `theme_choice` the colour scheme ('auto', 'light' or 'dark'), a personal setting kept outside the profile."""
+    `theme_choice` the colour scheme ('auto', 'light' or 'dark'), a personal setting kept outside the profile.
+    `preview_ns` is how much recording there is to build video previews of, for estimating their size."""
 
-    def __init__(self, layers, cameras_found, roots, theme_choice="auto", session_theme=None, parent=None):
+    def __init__(self, layers, cameras_found, roots, theme_choice="auto", session_theme=None, parent=None,
+                 preview_ns=0):
         super().__init__(parent, objectName="settings")
         self.setWindowTitle("Settings")
         self.resize(860, 640)
         self.layers, self.roots, self.values = layers, roots, {}
+        self.preview_ns = preview_ns
         self.fields = {}  # (section, key) -> (Field, reset button)
 
         self.nav = QListWidget(objectName="settingsNav")
@@ -223,14 +238,38 @@ class SettingsDialog(QDialog):
                     " One per line, as  old: new" if isinstance(default, dict) else "")
             lay.addWidget(QLabel(profile.HELP[f"{section}.{key}"].replace("\n", " ") + hint, wordWrap=True,
                                  objectName="muted"))
-            lay.addWidget(field.widget, 0, Qt.AlignLeft if key in ("cameras", "offset_s", "factor", "min_s") else
+            lay.addWidget(field.widget, 0, Qt.AlignLeft if key == "cameras" or isinstance(default, (int, float)) else
                           Qt.Alignment())
             self.fields[section, key] = (field, reset)
             field.on_change = lambda f=field, r=reset, o=origin: self._show_state(f, r, o)
             field.set(self.layers.values[section][key])
             self._show_state(field, reset, origin)
+        if section == "thumbnails":
+            self._preview_extras(lay)
         lay.addStretch(1)
         return area
+
+    def _preview_extras(self, lay):
+        """The video preview's width and rate can be set only when it is built; warn how much space it takes."""
+        switch, width, fps = (self.fields["thumbnails", k][0].widget
+                              for k in ("video_preview", "preview_width", "preview_fps"))
+        self.preview_warning = QLabel(objectName="warning", wordWrap=True)
+        lay.addSpacing(6)
+        lay.addWidget(self.preview_warning)
+
+        def update(*_):
+            on = switch.isChecked()
+            width.setEnabled(on)
+            fps.setEnabled(on)
+            size = fmt_size(estimated_size(self.preview_ns or 3600e9, width.value(), fps.value()))
+            self.preview_warning.setText("⚠ Large video previews take a lot of disk space. These settings need roughly "
+                                         f"{size} for " + ("the bags in the open folders." if self.preview_ns else
+                                                           "each hour of recording."))
+            self.preview_warning.setVisible(on)
+
+        for changed in (switch.toggled, width.valueChanged, fps.valueChanged):
+            changed.connect(update)
+        update()
 
     def _show_state(self, field, reset, origin):
         """Reset when the value differs from what it would be without your own settings; otherwise
