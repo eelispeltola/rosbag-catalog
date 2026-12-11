@@ -102,7 +102,7 @@ class MapView(QWidget):
         self.track = None
         self.window = None
         self.message = ""
-        self.setMinimumSize(300, 200)
+        self.setMinimumSize(200, 200)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def show_track(self, track, window=None, message=""):

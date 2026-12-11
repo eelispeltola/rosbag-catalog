@@ -20,7 +20,7 @@ class ThumbView(QWidget):
         self.path, self.pm, self.text, self.caption = None, None, "", ""
         self.strip_file = ""  # "" = none, None = still being extracted
         self._reset()
-        self.setMinimumSize(240, 170)
+        self.setMinimumSize(200, 170)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def _reset(self):

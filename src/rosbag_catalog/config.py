@@ -42,9 +42,9 @@ THUMB_OFFSET_S = 1.0  # take the first frame this far in, to skip auto-exposure 
 THUMB_WIDTH = 640
 
 # Film strips: the small frames to scroll through, one strip per bag. With these values a strip takes
-# about 0.3 MB per minute of recording.
+# about 0.7 MB per minute of recording.
 STRIP_PERIOD_S = 2.0
-STRIP_WIDTH = 320
+STRIP_WIDTH = 480
 STRIP_QUALITY = 75
 
 # Gaps: a pause between two messages of a topic longer than both GAP_FACTOR x its usual (median)

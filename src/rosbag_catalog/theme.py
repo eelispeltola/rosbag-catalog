@@ -171,6 +171,10 @@ QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 
 QSplitter::handle {{ background: transparent; }}
+QSplitter::handle:horizontal:hover {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+    stop:0.39 transparent, stop:0.4 {t.accent}, stop:0.6 {t.accent}, stop:0.61 transparent); }}
+QSplitter::handle:vertical:hover {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+    stop:0.39 transparent, stop:0.4 {t.accent}, stop:0.6 {t.accent}, stop:0.61 transparent); }}
 QStatusBar {{ background: {t.window}; color: {t.muted}; }}
 QStatusBar::item {{ border: none; }}
 QToolTip {{ background: {t.surface}; color: {t.text}; border: 1px solid {t.border}; padding: 5px 7px; }}

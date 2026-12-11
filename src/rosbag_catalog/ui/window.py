@@ -164,7 +164,7 @@ class CatalogWindow(QMainWindow):
         self.overview.setFont(tabular(self.overview.font()))
         ov_card = Card("Overview")
         ov_card.lay.addWidget(self.overview, 1)
-        ov_card.setFixedWidth(240)
+        ov_card.setMinimumWidth(200)
         self.notes_card = NotesCard()
         self.notes_card.favoriteClicked.connect(lambda: self.toggle_favorite(self.notes_card.recs))
         self.notes_card.saved.connect(self.refresh_annotations)
@@ -179,7 +179,7 @@ class CatalogWindow(QMainWindow):
         self.map = MapView(TileCache(self))
         self.map_card = Card("Route")
         self.map_card.lay.addWidget(self.map, 1)
-        self.map_card.setFixedWidth(300)
+        self.map_card.setMinimumWidth(230)
         self.thumb = ThumbView()
         self.cam_card = Card("Camera")
         self.cams_btn = QToolButton(objectName="link", text="Cameras",
@@ -196,24 +196,20 @@ class CatalogWindow(QMainWindow):
         self.cams_btn.setFixedHeight(QFontMetrics(caption_font()).height() + 2)
         self.cam_card.title_row.addWidget(self.cams_btn)
         self.cam_card.lay.addWidget(self.thumb, 1)
-        self.cam_card.setFixedWidth(300)
+        self.cam_card.setMinimumWidth(230)
         self.topics = TopicsTable()
         self.topics_card = Card("Topics")
         self.topics_card.lay.addWidget(self.topics, 1)
-        details = QWidget()
-        dl = QHBoxLayout(details)
-        dl.setContentsMargins(0, 0, 0, 0)
-        dl.setSpacing(10)
-        for w in (ov_card, self.notes_card, self.map_card, self.cam_card):
-            dl.addWidget(w)
-        dl.addWidget(self.topics_card, 1)
-
-        split = QSplitter(Qt.Vertical)
-        split.setHandleWidth(10)
-        split.setChildrenCollapsible(False)
-        split.addWidget(tree_card)
-        split.addWidget(details)
-        split.setSizes([590, 350])
+        self.topics_card.setMinimumWidth(230)
+        details = self.splitter(Qt.Horizontal, [ov_card, self.notes_card, self.map_card, self.cam_card,
+                                                self.topics_card], [240, 240, 300, 300, 500])
+        details.setStretchFactor(4, 1)  # the topics take up what a wider window adds
+        split = self.splitter(Qt.Vertical, [tree_card, details], [590, 350])
+        self.splitters = {"details_layout": details, "main_layout": split}  # by the name their sizes are saved under
+        for key, s in self.splitters.items():
+            state = store().value(key)
+            if state:
+                s.restoreState(state)
 
         outer.addLayout(top)
         outer.addWidget(filter_bar)
@@ -239,6 +235,17 @@ class CatalogWindow(QMainWindow):
                          (QKeySequence.Find, lambda: (self.search.setFocus(), self.search.selectAll()))):
             act = QAction(self, shortcut=keys, triggered=fn)
             self.addAction(act)
+
+    @staticmethod
+    def splitter(orientation, widgets, sizes):
+        """Widgets with draggable borders between them."""
+        s = QSplitter(orientation)
+        s.setHandleWidth(10)
+        s.setChildrenCollapsible(False)
+        for w in widgets:
+            s.addWidget(w)
+        s.setSizes(sizes)
+        return s
 
     # -- theme
     def apply_theme(self, refresh=True):
@@ -993,5 +1000,7 @@ class CatalogWindow(QMainWindow):
     def closeEvent(self, e):
         self.notes_card.flush()
         self.save_profile()
+        for key, s in self.splitters.items():
+            store().setValue(key, s.saveState())
         self.jobs.stop()
         super().closeEvent(e)

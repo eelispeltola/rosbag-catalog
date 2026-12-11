@@ -35,7 +35,7 @@ class NotesCard(Card):
         self.title_row.addWidget(self.fav_btn)
         self.lay.addWidget(self.edit, 1)
         self.lay.addWidget(self.status)
-        self.setFixedWidth(240)
+        self.setMinimumWidth(210)
         self.save_timer = QTimer(self, singleShot=True, interval=700)
         self.save_timer.timeout.connect(self._save)
 

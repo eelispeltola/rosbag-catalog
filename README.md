@@ -127,10 +127,12 @@ instead of saving. Changes made to the files elsewhere show up after a rescan (F
   Frames already extracted for a camera are cached, so switching back is instant.
 - **Scroll over the camera frame**, or drag across it, to look through the bag at one small frame
   every 2 seconds. Scroll back past the start to return to the first picture. The frames are
-  extracted in the background and take about 0.3 MB per minute of recording (period, width and
+  extracted in the background and take about 0.7 MB per minute of recording (period, width and
   quality are in `config.py`).
 - **Columns** (in the filter bar, or right-click any column header) shows or hides columns,
   including individual sensor columns. The choice is remembered.
+- **Panel sizes:** drag the borders between the table and the cards below it, or between the cards.
+  The sizes are remembered.
 - **Expand all / Collapse all** open or close every recording (Ctrl+Shift+Down / Ctrl+Shift+Up).
 - Double-click opens the folder, Ctrl+C copies bag paths, and right-click copies a
   `ros2 bag play` command. Ctrl+F searches, F5 rescans.
@@ -192,7 +194,7 @@ read, edit and share:
 | `bag_notes.yaml` | each recording folder | Your notes and favorite star for that recording (see [Notes and favorites](#notes-and-favorites)). |
 | `rosbag_catalog.yaml` | a bag folder, or one above it | A shared profile for everyone who opens that folder (see [Settings and profiles](#settings-and-profiles)). [examples/rosbag_catalog.yaml](examples/rosbag_catalog.yaml) is a commented example. |
 | `profile.yaml` | `~/.config/rosbag-catalog/` | Your own settings: only the ones you changed. Written by the Settings page. |
-| `rosbag-catalog.conf` | `~/.config/rosbag-catalog/` | Not YAML: the open folders, hidden columns and colour scheme, kept by Qt. |
+| `rosbag-catalog.conf` | `~/.config/rosbag-catalog/` | Not YAML: the open folders, hidden columns, panel sizes and colour scheme, kept by Qt. |
 | cache | `~/.cache/rosbag-catalog/` | Topic statistics, routes, camera frames, film strips (the small frames to scroll through) and map tiles. Safe to delete; it is rebuilt. |
 
 ## Repairing a bag
@@ -249,7 +251,7 @@ Conventions:
   should be changeable per robot or team also goes in `profile.py` (`DEFAULTS` and its help text) and
   gets a label on the Settings page (`ui/settings.py`); the page builds its editor from the
   default's type.
-- **Personal state** that shouldn't be shared (open folders, hidden columns, colour scheme) goes
+- **Personal state** that shouldn't be shared (open folders, hidden columns, panel sizes, colour scheme) goes
   through `prefs.py` instead.
 - **Files are written atomically** with `files.atomic_write`, so a crash never leaves half a file,
   and caches that can't be read are rebuilt.

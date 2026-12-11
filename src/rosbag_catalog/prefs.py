@@ -1,5 +1,5 @@
 """Personal app state kept by Qt in ~/.config/rosbag-catalog/rosbag-catalog.conf: open folders, hidden
-columns and the colour scheme. Shareable settings live in profile files instead (profile.py)."""
+columns, the sizes of the panels and the colour scheme. Shareable settings live in profile files instead (profile.py)."""
 from PySide6.QtCore import QSettings
 
 
