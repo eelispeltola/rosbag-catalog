@@ -1,4 +1,4 @@
-# Bag Catalog
+# Rosbag Catalog
 
 Fully vibe-coded, use at your own peril!
 
@@ -16,25 +16,25 @@ zstandard to read image resolutions from compressed MCAP files; ROS 2 for routes
 frames.
 
 ```
-./install.sh              # symlinks bag-catalog into ~/.local/bin and adds an app-menu entry
-bag-catalog [FOLDER ...]  # up to 3 folders; default: the folders open last time, else ~/Data/rosbags
+./install.sh                 # symlinks rosbag-catalog into ~/.local/bin and adds an app-menu entry
+rosbag-catalog [FOLDER ...]  # up to 3 folders; default: the folders open last time, else ~/Data/rosbags
 ```
 
 Up to three bag folders can be open at once; their recordings are merged into one list. The list 
-is remembered in `~/.config/bag-catalog/bag-catalog.conf`; folders given on the command line are
+is remembered in `~/.config/rosbag-catalog/rosbag-catalog.conf`; folders given on the command line are
 used for that session only. A folder that isn't there (an unplugged drive) is shown in red and
 skipped.
 
-See `bag-catalog --help` for CLI options. `--print-profile` prints all settings in effect as
+See `rosbag-catalog --help` for CLI options. `--print-profile` prints all settings in effect as
 a commented profile file (see below).
 
 The table opens instantly because it's built from `metadata.yaml` alone. Routes, distances and
 thumbnails are extracted in the background with `rosbag2_py`. The launcher sources
 `/opt/ros/*/setup.bash` itself when ROS isn't already sourced. Results are cached in
-`~/.cache/bag-catalog`, and map tiles come from OpenStreetMap.
+`~/.cache/rosbag-catalog`, and map tiles come from OpenStreetMap.
 
-To uninstall: `rm ~/.local/bin/bag-catalog ~/.local/share/applications/bag-catalog.desktop
-~/.local/share/icons/hicolor/scalable/apps/bag-catalog.svg`.
+To uninstall: `rm ~/.local/bin/rosbag-catalog ~/.local/share/applications/rosbag-catalog.desktop
+~/.local/share/icons/hicolor/scalable/apps/rosbag-catalog.svg`.
 
 ## Folder structure
 
@@ -43,7 +43,7 @@ can be organised any way you like, to any depth:
 
 ```
 ~/Data/rosbags/                              an opened folder
-├── bag_catalog.yaml                         optional: settings shared by everyone who opens it
+├── rosbag_catalog.yaml                      optional: settings shared by everyone who opens it
 ├── 2610/1006/                               any folders for organising, e.g. by date or vehicle
 │   ├── 16_34/                               a recording: the folder its bags are in
 │   │   ├── bag_notes.yaml                   its notes and favorite star (written by the app)
@@ -69,7 +69,7 @@ can be organised any way you like, to any depth:
 - **Opened folders:** up to three, scanned completely. A bag reachable from two of them (one
   inside the other) is listed once. Symbolic links to folders inside an opened folder are not
   followed, but you can open a folder through a link.
-- **Bag files** are never changed. The app writes only `bag_notes.yaml`, and `bag_catalog.yaml` if
+- **Bag files** are never changed. The app writes only `bag_notes.yaml`, and `rosbag_catalog.yaml` if
   you save one there from Settings.
 
 ## Notes and favorites
@@ -82,7 +82,7 @@ recording row, and are covered by search.
 Both are stored in the recording folder, under the name `bag_notes.yaml`:
 
 ```yaml
-# Recording notes from bag-catalog. Plain YAML: fine to read or edit by hand.
+# Recording notes from rosbag-catalog. Plain YAML: fine to read or edit by hand.
 favorite: true
 notes: |-
   Sunny, dry gravel road.
@@ -125,6 +125,10 @@ instead of saving. Changes made to the files elsewhere show up after a rescan (F
 - **Camera frame:** taken about a second into the recording, from the first camera that has images
   in the list under **Cameras** (on the Camera card). Check, uncheck and reorder cameras there.
   Frames already extracted for a camera are cached, so switching back is instant.
+- **Scroll over the camera frame**, or drag across it, to look through the bag at one small frame
+  every 2 seconds. Scroll back past the start to return to the first picture. The frames are
+  extracted in the background and take about 0.3 MB per minute of recording (period, width and
+  quality are in `config.py`).
 - **Columns** (in the filter bar, or right-click any column header) shows or hides columns,
   including individual sensor columns. The choice is remembered.
 - **Expand all / Collapse all** open or close every recording (Ctrl+Shift+Down / Ctrl+Shift+Up).
@@ -148,10 +152,10 @@ These settings (all but Appearance) are kept in plain YAML *profile* files, read
 each one overrides single settings of the ones before:
 
 1. the built-in defaults
-2. `bag_catalog.yaml` in an open folder, or the nearest folder above it. Put one at the top of a
+2. `rosbag_catalog.yaml` in an open folder, or the nearest folder above it. Put one at the top of a
    shared bag folder and everyone who opens it gets the same sensor grouping. With several open
    folders, the first folder's file wins.
-3. `~/.config/bag-catalog/profile.yaml`, your own. Settings, **Cameras** and **Gaps** write it,
+3. `~/.config/rosbag-catalog/profile.yaml`, your own. Settings, **Cameras** and **Gaps** write it,
    keeping only what differs from the layers below, so a setting you never changed follows the
    folder's file. **Reset** next to a setting goes back to the folder's or the built-in value.
 
@@ -160,14 +164,14 @@ on the next rescan (F5). Comments in your own file are not kept when the app rew
 invalid settings are skipped and reported in the status bar and the terminal.
 
 To share settings, use **Export to file…** on the same page: it writes the settings that differ
-from the built-in defaults to a YAML file. Saved as `bag_catalog.yaml` at the top of a bag folder,
+from the built-in defaults to a YAML file. Saved as `rosbag_catalog.yaml` at the top of a bag folder,
 it becomes that folder's profile. **Import from file…** fills the pages from such a file: only the
-settings in it change, and nothing is applied until you press Save. `bag-catalog --print-profile`
-prints every setting in effect, and [examples/bag_catalog.yaml](examples/bag_catalog.yaml) is a
+settings in it change, and nothing is applied until you press Save. `rosbag-catalog --print-profile`
+prints every setting in effect, and [examples/rosbag_catalog.yaml](examples/rosbag_catalog.yaml) is a
 commented example. A profile looks like this:
 
 ```yaml
-# bag_catalog.yaml: only the settings that differ from the defaults are needed
+# rosbag_catalog.yaml: only the settings that differ from the defaults are needed
 sensors:
   ignored_segments: [driver, sensing]
   aliases: {stereo/left: left_camera, stereo/right: right_camera}
@@ -186,10 +190,10 @@ read, edit and share:
 |---|---|---|
 | `metadata.yaml` | each bag folder | Written by rosbag2 (`ros2 bag reindex` rebuilds it). The catalog reads it to build the table, and never changes it. |
 | `bag_notes.yaml` | each recording folder | Your notes and favorite star for that recording (see [Notes and favorites](#notes-and-favorites)). |
-| `bag_catalog.yaml` | a bag folder, or one above it | A shared profile for everyone who opens that folder (see [Settings and profiles](#settings-and-profiles)). [examples/bag_catalog.yaml](examples/bag_catalog.yaml) is a commented example. |
-| `profile.yaml` | `~/.config/bag-catalog/` | Your own settings: only the ones you changed. Written by the Settings page. |
-| `bag-catalog.conf` | `~/.config/bag-catalog/` | Not YAML: the open folders, hidden columns and colour scheme, kept by Qt. |
-| cache | `~/.cache/bag-catalog/` | Topic statistics, routes, camera frames and map tiles. Safe to delete; it is rebuilt. |
+| `rosbag_catalog.yaml` | a bag folder, or one above it | A shared profile for everyone who opens that folder (see [Settings and profiles](#settings-and-profiles)). [examples/rosbag_catalog.yaml](examples/rosbag_catalog.yaml) is a commented example. |
+| `profile.yaml` | `~/.config/rosbag-catalog/` | Your own settings: only the ones you changed. Written by the Settings page. |
+| `rosbag-catalog.conf` | `~/.config/rosbag-catalog/` | Not YAML: the open folders, hidden columns and colour scheme, kept by Qt. |
+| cache | `~/.cache/rosbag-catalog/` | Topic statistics, routes, camera frames, film strips (the small frames to scroll through) and map tiles. Safe to delete; it is rebuilt. |
 
 ## Repairing a bag
 
@@ -218,11 +222,11 @@ doesn't repair the MCAP file itself, so for a bag that isn't finalized it needs 
 ## Development
 
 ```
-python3 -m bag_catalog [FOLDER ...]   # run from the checkout (with PYTHONPATH=src), or use bin/bag-catalog
-python3 -m pytest                     # tests
+python3 -m rosbag_catalog [FOLDER ...]   # run from the checkout (with PYTHONPATH=src), or use bin/rosbag-catalog
+python3 -m pytest                        # tests
 ```
 
-The code in `src/bag_catalog/` is in three layers, and each only uses the ones below it:
+The code in `src/rosbag_catalog/` is in three layers, and each only uses the ones below it:
 
 - **Core, without Qt or ROS:** finding bags and grouping them into recordings and sensors from
   `metadata.yaml` (`model.py`), notes (`notes.py`), and settings: built-in defaults in `config.py`,
@@ -230,8 +234,9 @@ The code in `src/bag_catalog/` is in three layers, and each only uses the ones b
   where most tests are.
 - **Background work:** the slow parts run in worker processes, so the window never waits for them.
   `extract.py` holds the jobs. Topic statistics and gaps come from the MCAP files' own index
-  (`mcap_index.py`, no ROS needed); routes and camera frames are decoded with `rosbag2_py`. The jobs
-  must not import Qt, because the workers are spawned fresh.
+  (`mcap_index.py`, no ROS needed); routes and camera frames are decoded with `rosbag2_py`. `extract.py`
+  must not import Qt at the top, because the workers are spawned fresh; the film strip job
+  (`filmstrip.py` is its file format) loads only QtGui, through `images.py`, when it runs.
 - **Interface, PySide6 (`ui/`):** `window.py` builds the main window from widgets that each look
   after one part of it (the recordings table, the detail cards, the menus, the Settings page) and
   wires them together with Qt signals. `ui/jobs.py` queues the background work, caches the results

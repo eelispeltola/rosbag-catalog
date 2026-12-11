@@ -19,7 +19,7 @@ import yaml
 from .files import atomic_write
 
 NOTES_FILE = "bag_notes.yaml"
-HEADER = "# Recording notes from bag-catalog. Plain YAML: fine to read or edit by hand.\n"
+HEADER = "# Recording notes from rosbag-catalog. Plain YAML: fine to read or edit by hand.\n"
 OWN_KEYS = ("favorite", "notes", "updated")
 
 

@@ -1,9 +1,9 @@
-# Example bag-catalog profile.
+# Example rosbag-catalog profile.
 #
-# Save it as bag_catalog.yaml in a bag folder to apply it to everyone who opens that
-# folder (or a folder inside it), or as ~/.config/bag-catalog/profile.yaml for yourself only.
+# Save it as rosbag_catalog.yaml in a bag folder to apply it to everyone who opens that
+# folder (or a folder inside it), or as ~/.config/rosbag-catalog/profile.yaml for yourself only.
 # Keep just the settings you need: anything left out keeps its built-in default from
-# src/bag_catalog/config.py. `bag-catalog --print-profile` prints every setting with the value in
+# src/rosbag_catalog/config.py. `rosbag-catalog --print-profile` prints every setting with the value in
 # effect. A list or mapping replaces the default one rather than adding to it, so repeat the
 # default entries you want to keep.
 

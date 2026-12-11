@@ -5,8 +5,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")  # no display needed
 import pytest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from bag_catalog import profile  # noqa: E402
-from bag_catalog.ui.settings import SettingsDialog  # noqa: E402
+from rosbag_catalog import profile  # noqa: E402
+from rosbag_catalog.ui.settings import SettingsDialog  # noqa: E402
 
 
 @pytest.fixture
@@ -47,7 +47,7 @@ def test_export_writes_what_differs_from_the_defaults(dialog, tmp_path):
     dialog.export_file(str(out))
     assert dialog.file_status.text() == f"Exported 1 setting to {out}."
     text = out.read_text()
-    assert text.startswith("# bag-catalog settings.") and "factor: 4.0" in text
+    assert text.startswith("# rosbag-catalog settings.") and "factor: 4.0" in text
     assert profile.read(str(out), []) == {"gaps": {"factor": 4.0}}  # and imports back
 
 

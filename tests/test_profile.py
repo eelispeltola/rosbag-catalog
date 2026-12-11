@@ -2,8 +2,8 @@ from pathlib import Path
 
 import yaml
 
-from bag_catalog import profile
-from bag_catalog.model import sensor_of
+from rosbag_catalog import profile
+from rosbag_catalog.model import sensor_of
 
 IMG = "sensor_msgs/msg/Image"
 
@@ -47,7 +47,7 @@ def test_layers_folder_files_then_your_own(tmp_path, monkeypatch):
     (tmp_path / "c" / profile.FOLDER_FILE).write_text("gaps: [")
 
     layers = profile.load([str(tmp_path / "a" / "day1"), str(tmp_path / "b")])
-    assert layers.used == [str(tmp_path / f) for f in ("b/bag_catalog.yaml", "a/bag_catalog.yaml", "user.yaml")]
+    assert layers.used == [str(tmp_path / f) for f in ("b/rosbag_catalog.yaml", "a/rosbag_catalog.yaml", "user.yaml")]
     assert layers.errors == []
     assert layers.values["gaps"] == {"factor": 5.0, "min_s": 1.0}  # the first folder wins
     assert layers.origin["gaps", "factor"] == str(tmp_path / "a" / profile.FOLDER_FILE)
@@ -55,7 +55,7 @@ def test_layers_folder_files_then_your_own(tmp_path, monkeypatch):
 
     layers = profile.load([str(tmp_path / "c")])
     assert layers.values["gaps"] == profile.DEFAULTS["gaps"]
-    assert len(layers.errors) == 1 and "bag_catalog.yaml" in layers.errors[0]
+    assert len(layers.errors) == 1 and "rosbag_catalog.yaml" in layers.errors[0]
 
 
 def test_your_changes_are_kept_only_where_they_differ_from_below():

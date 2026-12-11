@@ -1,13 +1,14 @@
-"""Background extraction of driven paths and thumbnails.
+"""Background extraction of topic statistics, driven paths and camera frames.
 
-The job_* functions run in worker processes (spawned, so this module must not import Qt)
+The job_* functions run in worker processes (spawned, so this module must not import Qt;
+job_strip loads QtGui only when it runs)
 and need a ROS 2 environment for rosbag2_py.
 """
 import hashlib
 import math
 import os
 
-from .config import GAP_FACTOR_FLOOR, GAP_MIN_S_FLOOR, GNSS_TYPES
+from .config import GAP_FACTOR_FLOOR, GAP_MIN_S_FLOOR, GNSS_TYPES, STRIP_QUALITY, STRIP_WIDTH
 
 STATS_VERSION = 1
 MAX_GAP_CANDIDATES = 5000
@@ -100,6 +101,14 @@ def _track_points(path, storage, topic, typ, gnss):
     return pts
 
 
+def image_fields(msg, typ):
+    """What images.decode needs of an image message."""
+    if typ.endswith("CompressedImage"):
+        return {"kind": "compressed", "data": bytes(msg.data)}
+    return {"kind": "raw", "data": bytes(msg.data), "w": msg.width, "h": msg.height,
+            "step": msg.step, "encoding": msg.encoding}
+
+
 def job_thumb(path, storage, topic, typ, start_ns, offset_s):
     """First image at least offset_s into the bag (or the very first, for short bags)."""
     from rclpy.serialization import deserialize_message
@@ -108,12 +117,42 @@ def job_thumb(path, storage, topic, typ, start_ns, offset_s):
         cls = get_message(typ)
         for seek in (start_ns + int(offset_s * 1e9), None):
             for data, t in _read(_open_reader(path, storage, topic, seek)):
-                m = deserialize_message(data, cls)
-                if typ.endswith("CompressedImage"):
-                    return {"kind": "compressed", "data": bytes(m.data), "t": t}
-                return {"kind": "raw", "data": bytes(m.data), "w": m.width, "h": m.height,
-                        "step": m.step, "encoding": m.encoding, "t": t}
+                return {**image_fields(deserialize_message(data, cls), typ), "t": t}
         return {"error": "no image messages"}
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
+def job_strip(path, storage, topic, typ, start_ns, end_ns, period_s, out_file):
+    """Write the bag's film strip, a small frame every period_s, to out_file. Seeks from frame to frame,
+    which reads only a few percent of the bag."""
+    from rclpy.serialization import deserialize_message
+    from rosidl_runtime_py.utilities import get_message
+
+    from .filmstrip import Strip, sample_times, write_strip
+    from .images import decode, to_jpeg
+    try:
+        cls = get_message(typ)
+        reader = _open_reader(path, storage, topic)
+
+        def read_at(t):
+            reader.seek(t)
+            return next(((t_msg, data) for data, t_msg in _read(reader)), None)
+
+        strip, failed = Strip(end_ns - start_ns, [], []), 0
+        for t, data in sample_times(start_ns, end_ns, int(period_s * 1e9), read_at):
+            img = decode(image_fields(deserialize_message(data, cls), typ), STRIP_WIDTH)
+            if img.isNull():
+                failed += 1
+                if failed == 10 and not strip.images:  # an encoding we can't show, not just a bad first image
+                    break
+                continue
+            strip.times.append(t - start_ns)
+            strip.images.append(to_jpeg(img, STRIP_QUALITY))
+        if not strip.images:
+            return {"error": "could not decode the images" if failed else "no image messages"}
+        write_strip(out_file, strip)
+        return {"frames": len(strip.images)}
     except Exception as e:  # noqa: BLE001
         return {"error": f"{type(e).__name__}: {e}"}
 

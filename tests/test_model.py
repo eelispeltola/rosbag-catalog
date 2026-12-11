@@ -1,6 +1,6 @@
 import textwrap
 
-from bag_catalog.model import Bag, Recording, Topic, load_bag, merged_bags, scan, sensor_label, sensor_of
+from rosbag_catalog.model import Bag, Recording, Topic, load_bag, merged_bags, scan, sensor_label, sensor_of
 
 IMG = "sensor_msgs/msg/CompressedImage"
 
@@ -86,7 +86,7 @@ def write_bag(d, start):
 
 
 def test_scan_all_merges_folders_and_skips_duplicates(tmp_path):
-    from bag_catalog.model import scan_all
+    from rosbag_catalog.model import scan_all
     write_bag(tmp_path / "a" / "rec1" / "bag", 3_000_000_000)
     write_bag(tmp_path / "b" / "rec2" / "bag", 1_000_000_000)
     a, b = str(tmp_path / "a"), str(tmp_path / "b")
@@ -95,7 +95,7 @@ def test_scan_all_merges_folders_and_skips_duplicates(tmp_path):
 
 
 def test_root_labels_disambiguate_clashing_basenames():
-    from bag_catalog.model import root_labels
+    from rosbag_catalog.model import root_labels
     assert root_labels(["/data/rosbags", "/mnt/usb/more_rosbags"]) == {"/data/rosbags": "rosbags", "/mnt/usb/more_rosbags": "more_rosbags"}
     assert root_labels(["/data/rosbags", "/mnt/usb/rosbags", "/home/me/Downloads"]) == \
         {"/data/rosbags": "data/rosbags", "/mnt/usb/rosbags": "usb/rosbags", "/home/me/Downloads": "Downloads"}

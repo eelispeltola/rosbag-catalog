@@ -1,8 +1,8 @@
 import pytest
 
-from bag_catalog import extract
-from bag_catalog.extract import cacheable, geo_dist, job_stats, job_track, track_distance
-from bag_catalog.fmt import fmt_dist, fmt_dur, fmt_size, plural
+from rosbag_catalog import extract
+from rosbag_catalog.extract import cacheable, geo_dist, job_stats, job_track, track_distance
+from rosbag_catalog.fmt import fmt_dist, fmt_dur, fmt_size, plural
 
 
 def test_formatting():

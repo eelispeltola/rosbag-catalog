@@ -1,10 +1,10 @@
-"""Personal app state kept by Qt in ~/.config/bag-catalog/bag-catalog.conf: open folders, hidden
+"""Personal app state kept by Qt in ~/.config/rosbag-catalog/rosbag-catalog.conf: open folders, hidden
 columns and the colour scheme. Shareable settings live in profile files instead (profile.py)."""
 from PySide6.QtCore import QSettings
 
 
 def store():
-    return QSettings("bag-catalog", "bag-catalog")
+    return QSettings("rosbag-catalog", "rosbag-catalog")
 
 
 def saved_list(key):

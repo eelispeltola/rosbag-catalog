@@ -2,8 +2,8 @@ import struct
 
 import pytest
 
-from bag_catalog.extract import job_stats, merge_gaps, topic_gaps
-from bag_catalog.mcap_index import MAGIC, encoded_image_size, image_size, read_index, read_message
+from rosbag_catalog.extract import job_stats, merge_gaps, topic_gaps
+from rosbag_catalog.mcap_index import MAGIC, encoded_image_size, image_size, read_index, read_message
 
 
 def rec(op, body):

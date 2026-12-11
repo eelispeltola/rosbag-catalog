@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from bag_catalog.files import atomic_write, read_cache, write_cache
+from rosbag_catalog.files import atomic_write, read_cache, write_cache
 
 
 def test_atomic_write_replaces_the_file_and_leaves_nothing_behind(tmp_path):
@@ -11,13 +11,15 @@ def test_atomic_write_replaces_the_file_and_leaves_nothing_behind(tmp_path):
     atomic_write(str(path), "new")
     assert path.read_text() == "new" and os.listdir(tmp_path) == ["a.yaml"]
     assert oct(path.stat().st_mode & 0o777) == "0o644"
+    atomic_write(str(path), b"\xff\n")
+    assert path.read_bytes() == b"\xff\n"
 
 
 def test_a_failed_write_keeps_the_old_file(tmp_path):
     path = tmp_path / "a.yaml"
     path.write_text("old")
     with pytest.raises(TypeError):
-        atomic_write(str(path), b"not text")
+        atomic_write(str(path), 123)  # neither text nor bytes
     assert path.read_text() == "old" and os.listdir(tmp_path) == ["a.yaml"]
 
 

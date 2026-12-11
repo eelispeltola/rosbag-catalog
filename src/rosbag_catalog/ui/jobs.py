@@ -8,25 +8,27 @@ import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import QObject, Signal
 
-from ..config import CACHE_DIR, HAVE_ROS
-from ..extract import STATS_VERSION, cache_key, cacheable, job_stats, job_thumb, job_track, worker_init
+from ..config import CACHE_DIR, HAVE_ROS, STRIP_PERIOD_S, STRIP_QUALITY, STRIP_WIDTH, THUMB_WIDTH
+from ..extract import STATS_VERSION, cache_key, cacheable, job_stats, job_strip, job_thumb, job_track, worker_init
 from ..files import read_cache, write_cache
-from .media import qimage_from_job
+from ..images import decode
 
 
 class JobRunner(QObject):
     statsReady = Signal(str)  # bag path
     trackReady = Signal(str)  # recording path
     thumbReady = Signal(str)  # bag path
+    stripReady = Signal(str)  # bag path
     _finished = Signal(object, object, object)  # generation, key, result: from executor threads to the GUI thread
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.topic_stats = {}  # bag path -> job_stats result (absent = pending)
         self.tracks = {}  # recording path -> track dict (absent = pending)
-        self.thumbs = {}  # bag path -> thumbnail file path, or "" if failed
+        self.thumbs = {}  # bag path -> thumbnail file path, or "" if failed (absent = pending)
+        self.strips = {}  # the same for film strips
         self.generation = 0
         self.executor = None
         self._finished.connect(self._done)
@@ -46,7 +48,7 @@ class JobRunner(QObject):
         earlier start() that arrive later are dropped."""
         self.generation += 1
         self.stop()
-        self.tracks, self.thumbs, self.topic_stats = {}, {}, {}
+        self.tracks, self.thumbs, self.strips, self.topic_stats = {}, {}, {}, {}
         jobs = []
         for rec in recordings:
             for b in rec.bags:
@@ -82,6 +84,13 @@ class JobRunner(QObject):
                 else:  # recording-level thumbnails before the rest
                     jobs.append((1 if b is first else 2, ("thumb", b.path, f), job_thumb,
                                  (b.path, b.storage, t.name, t.type, b.start_ns, offset)))
+                f = os.path.join(CACHE_DIR, "strips", cache_key(
+                    b.path, t.name, b.mtime, STRIP_PERIOD_S, STRIP_WIDTH, STRIP_QUALITY) + ".strip")
+                if os.path.exists(f):
+                    self.strips[b.path] = f
+                else:  # after everything that shows without scrolling
+                    jobs.append((3 if b is first else 4, ("strip", b.path, f), job_strip,
+                                 (b.path, b.storage, t.name, t.type, b.start_ns, b.end_ns, STRIP_PERIOD_S, f)))
         if not jobs:
             return
         self.executor = ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1),
@@ -117,14 +126,19 @@ class JobRunner(QObject):
         elif kind == "track":
             self.tracks[path] = res
             self.trackReady.emit(path)
+        elif kind == "strip":  # the worker wrote the file
+            if res.get("error"):
+                print(f"film strip {path}: {res['error']}", file=sys.stderr)
+            self.strips[path] = "" if res.get("error") else cache_file
+            self.stripReady.emit(path)
         else:
             os.makedirs(os.path.dirname(cache_file), exist_ok=True)
             self.thumbs[path] = ""
             if res.get("error"):
                 print(f"thumbnail {path}: {res['error']}", file=sys.stderr)
             else:
-                img = qimage_from_job(res)
+                img = decode(res, THUMB_WIDTH)
                 if not img.isNull():
-                    img.scaledToWidth(min(640, img.width()), Qt.SmoothTransformation).save(cache_file, "JPG", 85)
+                    img.save(cache_file, "JPG", 85)
                     self.thumbs[path] = cache_file
             self.thumbReady.emit(path)

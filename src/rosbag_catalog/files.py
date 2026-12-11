@@ -4,15 +4,15 @@ import os
 import tempfile
 
 
-def atomic_write(path, text, mode=0o644):
-    """Write `text` to `path` through a temporary file in the same folder, so readers (and a crash
+def atomic_write(path, content, mode=0o644):
+    """Write `content` (text or bytes) to `path` through a temporary file in the same folder, so readers (and a crash
     halfway) only ever see the old or the new content. The temporary file is named
     .<name>.*.tmp and removed if writing fails; OSError is raised."""
     folder, name = os.path.split(path)
     fd, tmp = tempfile.mkstemp(dir=folder or ".", prefix=f".{name}.", suffix=".tmp")
     try:
-        with os.fdopen(fd, "w") as fh:
-            fh.write(text)
+        with os.fdopen(fd, "wb" if isinstance(content, bytes) else "w") as fh:
+            fh.write(content)
         os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:

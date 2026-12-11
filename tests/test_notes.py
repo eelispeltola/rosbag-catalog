@@ -3,8 +3,8 @@ import os
 import pytest
 import yaml
 
-from bag_catalog.model import load_bag, scan
-from bag_catalog.notes import NOTES_FILE, read_notes, write_notes
+from rosbag_catalog.model import load_bag, scan
+from rosbag_catalog.notes import NOTES_FILE, read_notes, write_notes
 
 
 def test_roundtrip_is_plain_readable_yaml(tmp_path):

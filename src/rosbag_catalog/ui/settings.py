@@ -25,7 +25,7 @@ LABELS = {
 }
 UNITS = {("thumbnails", "offset_s"): " s", ("gaps", "factor"): "×", ("gaps", "min_s"): " s"}
 DECIMALS = {("gaps", "factor"): 1}  # as in the Gaps menu; others 2
-EXPORT_NAME = "bag-catalog-settings.yaml"  # not bag_catalog.yaml: that would apply to every folder below it
+EXPORT_NAME = "rosbag-catalog-settings.yaml"  # not rosbag_catalog.yaml: that would apply to every folder below it
 
 
 class CameraList(QWidget):
@@ -264,7 +264,7 @@ class SettingsDialog(QDialog):
         row.addStretch(1)
         lay.addLayout(row)
         if session_theme:
-            lay.addWidget(QLabel(f"This session uses “{session_theme}” from --theme or BAG_CATALOG_THEME. "
+            lay.addWidget(QLabel(f"This session uses “{session_theme}” from --theme or ROSBAG_CATALOG_THEME. "
                                  "The choice here applies when neither is given.", objectName="muted", wordWrap=True))
         lay.addStretch(1)
         return area
@@ -276,7 +276,7 @@ class SettingsDialog(QDialog):
     def _files_page(self):
         area, lay = self._scroll_page(
             "Profile files",
-            "Settings are plain YAML files. A folder's bag_catalog.yaml applies to everyone who opens that folder "
+            "Settings are plain YAML files. A folder's rosbag_catalog.yaml applies to everyone who opens that folder "
             "or one inside it; your own file, which this page writes, holds only what you changed and wins over it.")
         mine = profile.USER_FILE
         n = sum(len(k) for k in self.layers.user.values())

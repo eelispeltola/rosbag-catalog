@@ -3,7 +3,7 @@ import importlib.util
 import os
 
 DEFAULT_ROOT = os.path.expanduser("~/Data/rosbags")
-CACHE_DIR = os.path.expanduser("~/.cache/bag-catalog")
+CACHE_DIR = os.path.expanduser("~/.cache/rosbag-catalog")
 HAVE_ROS = importlib.util.find_spec("rosbag2_py") is not None
 
 # --- Defaults for the settings a profile can change (profile.py) ----------------------------
@@ -39,6 +39,13 @@ MERGED_MARKER = "merged"
 # Also changeable in the app, under Cameras on the Camera card.
 THUMB_SENSORS = ["front_camera", "camera"]
 THUMB_OFFSET_S = 1.0  # take the first frame this far in, to skip auto-exposure warm-up
+THUMB_WIDTH = 640
+
+# Film strips: the small frames to scroll through, one strip per bag. With these values a strip takes
+# about 0.3 MB per minute of recording.
+STRIP_PERIOD_S = 2.0
+STRIP_WIDTH = 320
+STRIP_QUALITY = 75
 
 # Gaps: a pause between two messages of a topic longer than both GAP_FACTOR x its usual (median)
 # interval and GAP_MIN_S. Both are adjustable in the app, down to the floors below.
@@ -47,4 +54,4 @@ GAP_FACTOR_FLOOR, GAP_MIN_S_FLOOR = 1.5, 0.05
 
 TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 TILE_ATTRIBUTION = "© OpenStreetMap"
-USER_AGENT = "bag-catalog/1.0 (personal rosbag browser)"
+USER_AGENT = "rosbag-catalog/1.0 (personal rosbag browser)"

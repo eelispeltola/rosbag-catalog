@@ -72,8 +72,8 @@ class CatalogWindow(QMainWindow):
         # title bar
         self.logo = QLabel()
         self.logo.setPixmap(icons.app_pixmap(30))
-        title = QLabel("Bag Catalog", objectName="appTitle")
-        title.setFont(scaled_font(QApplication.font(), 1.45, QFont.DemiBold))
+        title = QLabel("Rosbag Catalog", objectName="appTitle")
+        title.setFont(scaled_font(QApplication.font(), 1.45, QFont.Normal))
         self.folder_bar = FolderBar()
         self.folder_bar.rootsChosen.connect(self.set_roots)
         self.search = QLineEdit(placeholderText="Search recordings, bags and topics…")
@@ -175,6 +175,7 @@ class CatalogWindow(QMainWindow):
         self.jobs.statsReady.connect(lambda _: self.stats_timer.start())
         self.jobs.trackReady.connect(lambda _: (self.refresh_distances(), self.update_details()))
         self.jobs.thumbReady.connect(lambda _: self.update_media())
+        self.jobs.stripReady.connect(lambda _: self.update_media())
         self.map = MapView(TileCache(self))
         self.map_card = Card("Route")
         self.map_card.lay.addWidget(self.map, 1)
@@ -281,7 +282,7 @@ class CatalogWindow(QMainWindow):
         self.notes_card.flush()  # rescanning re-reads notes from disk
         self.load_profile()
         self.labels = root_labels(self.roots)
-        self.setWindowTitle("Bag Catalog — " + (home_short(self.roots[0]) if len(self.roots) == 1 else
+        self.setWindowTitle("Rosbag Catalog — " + (home_short(self.roots[0]) if len(self.roots) == 1 else
                                                  ", ".join(self.labels[r] for r in self.roots)))
         self.update_folders()
         self.recordings = scan_all(self.roots, self.cfg["sensors"])
@@ -907,7 +908,8 @@ class CatalogWindow(QMainWindow):
         else:
             tt = tb.thumb_topic(cams, image_types)
             self.thumb.show_image(self.jobs.thumbs[tb.path], "Could not decode the image", tt.sensor[1],
-                                  f"{tt.name}\n{tb.name}")
+                                  f"{tt.name}\n{tb.name}\nScroll or drag to look through the bag",
+                                  self.jobs.strips.get(tb.path))
 
     # -- actions
     def context_menu(self, pos):
@@ -966,7 +968,7 @@ class CatalogWindow(QMainWindow):
         self.reload()
 
     def export_csv(self):
-        path, _ = QFileDialog.getSaveFileName(self, "Export CSV", os.path.join(self.roots[0], "bag_catalog.csv"), "CSV (*.csv)")
+        path, _ = QFileDialog.getSaveFileName(self, "Export CSV", os.path.join(self.roots[0], "rosbag_catalog.csv"), "CSV (*.csv)")
         if not path:
             return
         with open(path, "w", newline="") as fh:

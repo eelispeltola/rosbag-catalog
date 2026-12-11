@@ -5,9 +5,9 @@ which message types give routes and camera frames, what counts as a gap, and the
 settings are read in layers, each replacing single settings of the ones before:
 
   1. the built-in defaults (config.py)
-  2. bag_catalog.yaml in an open folder, or the nearest folder above it, for everyone who opens it;
+  2. rosbag_catalog.yaml in an open folder, or the nearest folder above it, for everyone who opens it;
      with several open folders, the first one's file wins
-  3. your own ~/.config/bag-catalog/profile.yaml, which the Settings page writes. It holds only
+  3. your own ~/.config/rosbag-catalog/profile.yaml, which the Settings page writes. It holds only
      what you changed, so a setting you never touched follows the folder's file.
 
 No Qt here.
@@ -25,8 +25,8 @@ from .config import (
 from .files import atomic_write
 from .fmt import home_short
 
-USER_FILE = os.path.expanduser("~/.config/bag-catalog/profile.yaml")
-FOLDER_FILE = "bag_catalog.yaml"
+USER_FILE = os.path.expanduser("~/.config/rosbag-catalog/profile.yaml")
+FOLDER_FILE = "rosbag_catalog.yaml"
 
 
 def _plain(v):
@@ -143,7 +143,7 @@ def changed(values, base):
 
 
 def folder_file(root):
-    """The nearest bag_catalog.yaml in `root` or a folder above it, or None."""
+    """The nearest rosbag_catalog.yaml in `root` or a folder above it, or None."""
     d = os.path.abspath(root)
     while True:
         f = os.path.join(d, FOLDER_FILE)
@@ -215,11 +215,11 @@ def write(path, settings, header):
     atomic_write(path, dump(settings, header))
 
 
-USER_HEADER = ("Your bag-catalog settings: only those you changed from the defaults or the open folder's\n"
-               "bag_catalog.yaml. The Settings page rewrites this file, so comments added here are not kept.\n"
+USER_HEADER = ("Your rosbag-catalog settings: only those you changed from the defaults or the open folder's\n"
+               "rosbag_catalog.yaml. The Settings page rewrites this file, so comments added here are not kept.\n"
                "Edits by hand apply on the next rescan (F5).")
-SHARE_HEADER = ("bag-catalog settings. Import them on the Settings page (Profile files), or save this file as\n"
-                "bag_catalog.yaml at the top of a bag folder to apply it to everyone who opens that folder.\n"
+SHARE_HEADER = ("rosbag-catalog settings. Import them on the Settings page (Profile files), or save this file as\n"
+                "rosbag_catalog.yaml at the top of a bag folder to apply it to everyone who opens that folder.\n"
                 "Plain YAML: edit freely; anything left out keeps its built-in default.")
 
 
